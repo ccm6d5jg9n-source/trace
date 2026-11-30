@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>一線到底</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:#eef6f3;color:#2f3b36;overflow:hidden;overscroll-behavior:none}
+button{font-family:inherit;cursor:pointer;border:none}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#3aa58a;color:#fff;flex-wrap:wrap;min-height:56px}
+header h1{font-size:21px;margin:0 auto 0 4px;white-space:nowrap}
+.hbtn{background:#fff;color:#1f7d66;border-radius:14px;padding:7px 12px;font-size:16px;font-weight:700}
+.lv{display:flex;background:#a9dccd;border-radius:16px;padding:3px}
+.lv button{background:none;color:#185e4d;padding:6px 12px;border-radius:13px;font-size:16px;font-weight:700}
+.lv button.on{background:#fff;color:#1f7d66;box-shadow:0 1px 3px #0002}
+.stat{font-size:15px;font-weight:700;background:#0002;border-radius:10px;padding:5px 9px;white-space:nowrap}
+.tabs{display:flex;gap:6px;padding:10px 12px 0;overflow-x:auto}
+.tabs button{background:#cbe9df;color:#185e4d;border-radius:12px 12px 0 0;padding:8px 14px;font-size:16px;font-weight:700;white-space:nowrap}
+.tabs button.on{background:#fff;color:#1f7d66}
+#grid{flex:1;overflow:auto;background:#fff;margin:0 12px 12px;border-radius:0 12px 12px 12px;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;align-content:start}
+.card{background:#f6fbf9;border:3px solid #cbe9df;border-radius:16px;padding:6px;text-align:center;font-size:16px;font-weight:700;color:#1f5f4f;position:relative;cursor:pointer}
+.card svg{width:100%;display:block;border-radius:10px;background:#fff;margin-bottom:4px}
+.card .marks{font-size:13px;color:#bbb;letter-spacing:2px}
+.card .marks b{color:#2fb35a}
+.card.done{border-color:#7dd69a}
+.card .ok{position:absolute;top:2px;right:6px;font-size:24px}
+#main{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:8px;gap:14px}
+#board{background:#fff;border-radius:18px;box-shadow:0 3px 14px #0002;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+#side{display:flex;flex-direction:column;gap:8px;max-width:230px}
+#msg{background:#fff;border-radius:16px;padding:10px 14px;font-size:17px;font-weight:700;color:#1f5f4f;box-shadow:0 2px 8px #0001;line-height:1.5}
+#pairs{display:flex;flex-direction:column;gap:6px}
+.pr{display:flex;align-items:center;gap:4px;background:#fff;border-radius:12px;padding:4px 8px;font-size:14px;font-weight:700;color:#8aa;}
+.pr img{width:34px;height:34px;object-fit:contain}
+.pr.ok{color:#1f7d66;background:#e7f7ef}
+@media (max-aspect-ratio:1/1){#main{flex-direction:column}#side{max-width:none;width:100%;flex-direction:row;flex-wrap:wrap;justify-content:center}#pairs{flex-direction:row;flex-wrap:wrap;justify-content:center}#msg{font-size:15px;padding:6px 10px;width:100%;text-align:center}.pr img{width:28px;height:28px}}
+.ring{fill:none;stroke:#2fbf4f;stroke-width:3.5;stroke-dasharray:6 4;animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tip{fill:#2fbf4f;stroke:#fff;stroke-width:2.5;animation:tipp .6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes tipp{to{transform:scale(1.5)}}
+.pop{animation:pop .6s cubic-bezier(.3,1.7,.5,1);transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+.spark{font-size:22px;pointer-events:none;animation:spk 1.1s forwards}
+@keyframes spk{to{opacity:0;transform:translateY(-30px)}}
+.hintl{fill:none;stroke:#ffd400;stroke-linecap:round;animation:hb .4s ease-in-out infinite alternate}
+@keyframes hb{to{opacity:.3}}
+#modal,#tips{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:70}
+#modal.on,#tips.on{display:flex}
+.box{background:#fff;border-radius:24px;padding:22px 26px;text-align:center;max-width:94vw;width:440px;max-height:90vh;overflow:auto}
+.box h2{margin:0 0 8px;color:#1f7d66;font-size:28px}
+.box p{font-size:17px;margin:6px 0}
+#rlist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+#rlist div{display:flex;align-items:center;gap:2px;background:#f2faf6;border-radius:12px;padding:4px 8px;font-size:13px;font-weight:700;color:#1f5f4f}
+#rlist img{width:40px;height:40px;object-fit:contain}
+.box .row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.big{background:#3aa58a;color:#fff;border-radius:16px;padding:12px 22px;font-size:19px;font-weight:700}
+.big.g{background:#7a9cff}
+#tips .box{text-align:left;width:580px}
+#tips li{margin:6px 0;font-size:16px;line-height:1.55}
+.cf{position:fixed;top:-20px;width:10px;height:14px;z-index:80;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (max-width:620px){header h1{font-size:18px}.hbtn{padding:6px 9px;font-size:14px}.lv button{padding:5px 9px;font-size:14px}.stat{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="list" class="screen on">
+  <header><h1>〰️ 一線到底</h1>
+    <div class="lv" data-lv></div>
+    <button class="hbtn snd">🔊</button>
+    <button class="hbtn" onclick="tips(1)">給家長</button>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div id="grid"></div>
+</div>
+<div id="game" class="screen">
+  <header>
+    <button class="hbtn" onclick="showList()">◀ 題目</button>
+    <h1 id="gtitle"></h1>
+    <span class="stat" id="timer">⏱ 0:00</span>
+    <span class="stat" id="prog"></span>
+    <button class="hbtn" onclick="hint()">💡 提示</button>
+    <button class="hbtn" onclick="start(cur)">🔄 重來</button>
+    <div class="lv" data-lv></div>
+    <button class="hbtn snd">🔊</button>
+  </header>
+  <div id="main">
+    <svg id="board" viewBox="0 0 300 400"></svg>
+    <div id="side"><div id="msg"></div><div id="pairs"></div></div>
+  </div>
+</div>
+<div id="modal"><div class="box">
+  <h2>🎉 全部連好了！</h2>
+  <div id="rlist"></div>
+  <p id="res"></p>
+  <div class="row"><button class="big g" onclick="start(cur)">再玩一次</button><button class="big" onclick="start((cur+1)%50)">下一題 ▶</button></div>
+  <div class="row"><button class="big g" onclick="showList()">回題目列表</button></div>
+</div></div>
+<div id="tips"><div class="box">
+  <h2>給家長的小提醒</h2>
+  <ul>
+    <li><b>怎麼玩：</b>有綠色虛線圈的東西是「起點」。請孩子用手指按住起點，沿著線一路滑到另一頭。滑過的地方會變成綠色；到終點時，東西會發生變化（例如澆水後盆栽開花、鑰匙打開鎖）。</li>
+    <li><b>中途放手沒關係：</b>綠色線的尾巴會有一個閃動的小圓點，從那裡接著滑就可以。手指離開線太遠會算一次「離線」，可以當作專注力的觀察參考。</li>
+    <li><b>三種難度：</b>每一題都可以選。<br>簡單：2 條線，彎曲少、交叉少，線比較粗。<br>中等：4 條線，彎曲和交叉變多。<br>困難：6 條線，又長又繞、交叉很多，線比較細。</li>
+    <li><b>練習什麼：</b>持續性注意力、視覺追蹤（眼球平穩追視）、圖形背景區辨、手眼協調，以及「工具→結果」的因果概念。</li>
+    <li><b>引導小技巧：</b>可以先請孩子只用眼睛「看」線走到哪裡、猜猜看會連到誰，再用手指驗證。也可以聊聊「為什麼澆水花會開？」</li>
+    <li><b>提示：</b>按「💡 提示」會讓還沒連好的線，前面一小段閃黃色。</li>
+    <li><b>螢幕時間：</b>2～5 歲每天螢幕時間建議不超過 1 小時，每次玩 5～10 分鐘就好。困難題建議用平板或電腦。</li>
+    <li><b>圖片：</b>由 Gemini、Flow 繪製。</li>
+  </ul>
+  <div class="row"><button class="big" onclick="tips(0)">知道了</button></div>
+</div></div>
+<script>
+const PAIRS=[['澆花器','盆栽','澆水，花開了！'],['開罐器','罐頭','罐頭打開了！'],['鑰匙','鎖頭','鎖打開了！'],['牙刷','牙齒','牙齒刷得亮晶晶！'],['雨傘','雨雲','撐傘不怕雨！'],['骨頭','小狗','小狗吃到骨頭了！'],['紅蘿蔔','兔子','兔子吃到紅蘿蔔了！'],['香蕉','猴子','猴子吃到香蕉了！'],
+['魚','小貓','小貓吃到魚了！'],['蜂蜜','小熊','小熊吃到蜂蜜了！'],['起司','老鼠','老鼠吃到起司了！'],['奶瓶','寶寶','寶寶喝到奶了！'],['鐵鎚','釘子','釘子釘好了！'],['削鉛筆機','鉛筆','鉛筆削尖了！'],['插頭','插座','插頭插好了！'],['信','信箱','信寄出去了！'],
+['足球','球門','進球了！'],['掃把','垃圾','垃圾掃乾淨了！'],['火柴','蠟燭','蠟燭點亮了！'],['滅火器','火','火熄滅了！'],['水壺','杯子','倒滿一杯水！'],['吐司','烤麵包機','吐司烤好了！'],['髒衣服','洗衣機','衣服洗乾淨了！'],['電池','遙控器','可以看電視了！']];
+const LV=[{name:'簡單',n:2,wp:2,R:32,lw:10,tol:20},{name:'中等',n:4,wp:4,R:27,lw:8.5,tol:17},{name:'困難',n:6,wp:5,R:23,lw:7,tol:15}];
+const W=300,H=400,pad2=n=>String(n).padStart(2,'0');
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuffle=(a,R)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const img=(p,k)=>`p${pad2(p)}${k}.webp`;
+
+/* ---------- puzzle generation ---------- */
+function catmull(pts,step){
+  const out=[];const P=[pts[0]].concat(pts,[pts[pts.length-1]]);
+  for(let i=1;i<P.length-2;i++){
+    const [p0,p1,p2,p3]=[P[i-1],P[i],P[i+1],P[i+2]];
+    const seg=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),n=Math.max(4,Math.ceil(seg/step*1.5));
+    for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;
+      out.push([.5*((2*p1[0])+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),
+                .5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)])}
+  }
+  out.push(pts[pts.length-1]);
+  // resample to uniform step
+  const res=[out[0]];let acc=0;
+  for(let i=1;i<out.length;i++){let a=res[res.length-1],b=out[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    while(d>=step){const t=step/d;a=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];res.push(a);d=Math.hypot(b[0]-a[0],b[1]-a[1])}}
+  res.push(pts[pts.length-1]);return res;
+}
+const cache={};
+function puzzle(q,l){
+  const key=q+'-'+l;if(cache[key])return cache[key];
+  const L=LV[l],R=rng(q*48271+l*16807+7),R2=L.R;
+  const pairs=shuffle([...Array(24).keys()],R).slice(0,L.n);
+  for(let attempt=0;attempt<80;attempt++){
+    // items
+    const items=[];let ok=true;const m=R2+6;
+    const slots=[];const nx=Math.floor((W-2*m)/(R2*2.6))+1,ny=Math.floor((H-2*m)/(R2*2.6))+1;
+    for(let i=0;i<nx;i++){const x=m+(W-2*m)*i/(nx-1);slots.push([x,m],[x,H-m])}
+    for(let j=1;j<ny-1;j++){const y=m+(H-2*m)*j/(ny-1);slots.push([m,y],[W-m,y])}
+    shuffle(slots,R);
+    for(let i=0;i<L.n*2&&ok;i++){
+      const p=slots.find(s=>items.every(o=>Math.hypot(o.x-s[0],o.y-s[1])>R2*2.5)&&(i%2===0||Math.hypot(items[i-1].x-s[0],items[i-1].y-s[1])>170));
+      if(!p)ok=false;else items.push({x:p[0]+(R()-.5)*6,y:p[1]+(R()-.5)*6,pair:Math.floor(i/2),role:i%2});
+    }
+    if(!ok)continue;
+    const lines=[];
+    for(let k=0;k<L.n&&ok;k++){
+      const s=items[2*k],e=items[2*k+1];let got=null;
+      for(let t=0;t<250&&!got;t++){
+        const pts=[[s.x,s.y]];
+        for(let w=0;w<L.wp;w++){let wp=null;for(let u=0;u<80;u++){const mg=R2+18,x=mg+R()*(W-2*mg),y=mg+R()*(H-2*mg),a=pts[pts.length-1],dd=Math.hypot(x-a[0],y-a[1]);
+          if(dd<55||dd>170)continue;
+          if(pts.length>1){const b=pts[pts.length-2],v1=[a[0]-b[0],a[1]-b[1]],v2=[x-a[0],y-a[1]],cs=(v1[0]*v2[0]+v1[1]*v2[1])/Math.hypot(...v1)/Math.hypot(...v2);if(cs<-0.35)continue}
+          if(items.every(o=>Math.hypot(o.x-x,o.y-y)>R2+22)){wp=[x,y];break}}if(!wp)break;pts.push(wp)}
+        if(pts.length<L.wp+1)continue;
+        pts.push([e.x,e.y]);
+        const S=catmull(pts,2);
+        if(S.some(p=>p[0]<7||p[0]>W-7||p[1]<7||p[1]>H-7))continue;
+        let sharp=false;for(let i=5;i<S.length-5&&!sharp;i+=2){const a=S[i-5],b=S[i],c=S[i+5],v1=[b[0]-a[0],b[1]-a[1]],v2=[c[0]-b[0],c[1]-b[1]],n=Math.hypot(...v1)*Math.hypot(...v2);if(n>0&&(v1[0]*v2[0]+v1[1]*v2[1])/n<-0.1)sharp=true}
+        if(sharp)continue;
+        if(S.some(p=>items.some((o,j)=>j!==2*k&&j!==2*k+1&&Math.hypot(o.x-p[0],o.y-p[1])<R2+L.lw*.7)))continue;
+        // own items: path may only touch them at its ends
+        let si=S.findIndex(p=>Math.hypot(p[0]-s.x,p[1]-s.y)>R2+2),ei=S.length-1;while(ei>0&&Math.hypot(S[ei][0]-e.x,S[ei][1]-e.y)<=R2+2)ei--;
+        if(si<0||ei-si<40)continue;
+        if(S.slice(si+5).some(p=>Math.hypot(p[0]-s.x,p[1]-s.y)<R2+4)||S.slice(0,ei-5).some(p=>Math.hypot(p[0]-e.x,p[1]-e.y)<R2+4))continue;
+        // avoid long parallel overlaps with other lines and itself
+        const bad=(A,B,self)=>{const th=L.lw*1.3,th2=th*th,G=new Map();
+          for(let j=0;j<B.length;j+=2){const key=Math.floor(B[j][0]/th)+','+Math.floor(B[j][1]/th);let a=G.get(key);if(!a)G.set(key,a=[]);a.push(j)}
+          let run=0;for(let i=0;i<A.length;i+=2){const cx=Math.floor(A[i][0]/th),cy=Math.floor(A[i][1]/th);let near=false;
+            for(let dx=-1;dx<=1&&!near;dx++)for(let dy=-1;dy<=1&&!near;dy++){const a=G.get((cx+dx)+','+(cy+dy));if(!a)continue;
+              for(const j of a){if(self&&Math.abs(i-j)<70)continue;const ex=A[i][0]-B[j][0],ey=A[i][1]-B[j][1];if(ex*ex+ey*ey<th2){near=true;break}}}
+            run=near?run+1:0;if(run>11)return true}return false};
+        if(bad(S,S,true))continue;
+        if(lines.some(o=>bad(S,o.S,false)))continue;
+        got={S,si,ei};
+      }
+      if(!got)ok=false;else lines.push({...got,pair:pairs[k],s,e});
+    }
+    if(!ok)continue;
+    lines.forEach(ln=>{const c=[0];for(let i=1;i<ln.S.length;i++)c.push(c[i-1]+Math.hypot(ln.S[i][0]-ln.S[i-1][0],ln.S[i][1]-ln.S[i-1][1]));ln.cum=c;ln.d='M'+ln.S.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')});
+    items.forEach(it=>it.p=pairs[it.pair]);
+    return cache[key]={items,lines,pairs};
+  }
+  throw new Error('gen fail '+key);
+}
+function boardSVG(P,l,mini){
+  const L=LV[l];let s='';
+  P.lines.forEach((ln,k)=>{s+=`<path d="${ln.d}" fill="none" stroke="#3d3330" stroke-width="${L.lw}" stroke-linecap="round" stroke-linejoin="round"/>`+(mini?'':`<path id="g${k}" d="" fill="none" stroke="#2fbf4f" stroke-width="${L.lw+1}" stroke-linecap="round" stroke-linejoin="round"/>`)});
+  P.items.forEach((it,i)=>{const r=L.R;
+    s+=`<circle cx="${it.x}" cy="${it.y}" r="${r}" fill="#fff" stroke="${it.role?'#cfd8d4':'#9fdcb5'}" stroke-width="2"/>`;
+    if(!it.role&&!mini)s+=`<circle class="ring" id="rg${it.pair}" cx="${it.x}" cy="${it.y}" r="${r+3}"/>`;
+    s+=`<image id="im${i}" href="${img(it.p,it.role?'t':'c')}" x="${it.x-r*.85}" y="${it.y-r*.85}" width="${r*1.7}" height="${r*1.7}"/>`});
+  if(!mini)P.lines.forEach((ln,k)=>s+=`<circle class="tip" id="tp${k}" r="${L.lw*.75}" cx="-50" cy="-50"/>`);
+  return s;
+}
+
+/* ---------- sound ---------- */
+let snd=ls.get('tr-snd',true),ac;
+function tone(f,d,t=0,type='sine',v=.2){if(!snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+d)}catch(e){}}
+const sDone=()=>[660,880,1320].forEach((f,i)=>tone(f,.25,i*.1)),sOff=()=>tone(220,.15,0,'square',.08),sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,i*.13));
+let lastTick=0;const sTick=()=>{const n=performance.now();if(n-lastTick>90){lastTick=n;tone(900+Math.random()*200,.04,0,'triangle',.05)}};
+function setSnd(){document.querySelectorAll('.snd').forEach(b=>b.textContent=snd?'🔊':'🔇')}
+document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{snd=!snd;ls.set('tr-snd',snd);setSnd()});
+
+/* ---------- UI ---------- */
+let lv=ls.get('tr-lv',0),done=ls.get('tr-done',{}),tab=0,cur=0,P=null,prog,fin,off,hints,t0,tick,active=-1,warned=false;
+function drawLv(){document.querySelectorAll('[data-lv]').forEach(d=>{d.innerHTML='';LV.forEach((L,i)=>{const b=document.createElement('button');b.textContent=L.name;if(i==lv)b.className='on';b.onclick=()=>{lv=i;ls.set('tr-lv',lv);drawLv();if(document.getElementById('game').classList.contains('on'))start(cur);else drawGrid()};d.appendChild(b)})})}
+function drawTabs(){const t=document.getElementById('tabs');t.innerHTML='';for(let g=0;g<5;g++){const b=document.createElement('button');b.textContent=`${g*10+1}–${g*10+10}`;if(g==tab)b.className='on';b.onclick=()=>{tab=g;drawTabs();drawGrid()};t.appendChild(b)}}
+function drawGrid(){const G=document.getElementById('grid');G.innerHTML='';for(let q=tab*10;q<tab*10+10;q++){const p=puzzle(q,lv),c=document.createElement('div');c.className='card'+(done[q+'-'+lv]?' done':'');
+  c.innerHTML=`<svg viewBox="0 0 300 400">${boardSVG(p,lv,true)}</svg><div>第 ${q+1} 題</div><div class="marks">${LV.map((L,i)=>done[q+'-'+i]?'<b>●</b>':'○').join(' ')}</div>`+(done[q+'-'+lv]?'<span class="ok">✅</span>':'');
+  c.onclick=()=>start(q);G.appendChild(c)}}
+function showList(){clearInterval(tick);document.getElementById('modal').classList.remove('on');document.getElementById('game').classList.remove('on');document.getElementById('list').classList.add('on');tab=Math.floor(cur/10);drawTabs();drawGrid()}
+function tips(o){document.getElementById('tips').classList.toggle('on',!!o)}
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const say=t=>document.getElementById('msg').innerHTML=t;
+
+function start(q){
+  cur=q;P=puzzle(q,lv);prog=P.lines.map(l=>l.si);fin=P.lines.map(()=>false);off=0;hints=0;active=-1;
+  document.getElementById('modal').classList.remove('on');document.querySelectorAll('.cf').forEach(e=>e.remove());
+  document.getElementById('list').classList.remove('on');document.getElementById('game').classList.add('on');
+  document.getElementById('gtitle').textContent=`第 ${q+1} 題`;
+  document.getElementById('board').innerHTML=boardSVG(P,lv,false);
+  document.getElementById('pairs').innerHTML=P.lines.map((ln,k)=>`<div class="pr" id="pr${k}"><img src="${img(ln.pair,'c')}" alt="">→ ?</div>`).join('');
+  say('按住<b style="color:#2fbf4f">綠色圈圈</b>的東西，<br>沿著線滑到另一頭！');
+  P.lines.forEach((_,k)=>paint(k));upd();
+  t0=Date.now();clearInterval(tick);tick=setInterval(()=>document.getElementById('timer').textContent='⏱ '+fmt(Date.now()-t0),500);
+  drawLv();layout();
+}
+function upd(){document.getElementById('prog').textContent=`✔ ${fin.filter(Boolean).length} / ${P.lines.length}　離線 ${off}`}
+function paint(k){const ln=P.lines[k],g=document.getElementById('g'+k),tp=document.getElementById('tp'+k),i=prog[k];
+  g.setAttribute('d',i>ln.si?'M'+ln.S.slice(Math.max(0,ln.si-3),i+1).map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L'):'');
+  if(fin[k]||i<=ln.si){tp.setAttribute('cx',-50);tp.setAttribute('cy',-50)}else{tp.setAttribute('cx',ln.S[i][0]);tp.setAttribute('cy',ln.S[i][1])}}
+function layout(){const M=document.getElementById('main'),B=document.getElementById('board'),port=M.clientWidth<M.clientHeight;
+  const sideW=port?0:240,sideH=port?110:0;const h=Math.min(M.clientHeight-16-sideH,(M.clientWidth-16-sideW)*4/3);B.style.height=h+'px';B.style.width=h*.75+'px'}
+addEventListener('resize',layout);
+
+const board=document.getElementById('board');
+function svgPt(e){const r=board.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+board.addEventListener('pointerdown',e=>{
+  if(!P)return;e.preventDefault();const [x,y]=svgPt(e),L=LV[lv];active=-1;warned=false;
+  // resume from a tip
+  let best=-1,bd=1e9;
+  P.lines.forEach((ln,k)=>{if(fin[k])return;const i=prog[k];
+    const d=i>ln.si?Math.hypot(ln.S[i][0]-x,ln.S[i][1]-y):Math.hypot(ln.s.x-x,ln.s.y-y)-L.R;
+    if(d<L.tol*1.3&&d<bd){bd=d;best=k}});
+  if(best<0){
+    const hitT=P.lines.findIndex((ln,k)=>!fin[k]&&Math.hypot(ln.e.x-x,ln.e.y-y)<L.R);
+    if(hitT>=0)say('這邊是終點喔！<br>要從<b style="color:#2fbf4f">綠色圈圈</b>開始。');
+    else if(P.lines.some((ln,k)=>!fin[k]&&prog[k]>ln.si))say('從<b style="color:#2fbf4f">綠色線的尾巴</b>（閃動的小圓點）接著滑。');
+    return}
+  active=best;board.setPointerCapture&&board.setPointerCapture(e.pointerId);move(x,y);
+});
+board.addEventListener('pointermove',e=>{if(active<0)return;e.preventDefault();const [x,y]=svgPt(e);move(x,y)});
+const end=()=>{active=-1};board.addEventListener('pointerup',end);board.addEventListener('pointercancel',end);
+function move(x,y){
+  const k=active,ln=P.lines[k],L=LV[lv];let i=prog[k],bj=-1,bd=1e9;
+  const lim=Math.min(ln.S.length-1,i+14);
+  for(let j=i;j<=lim;j++){const d=Math.hypot(ln.S[j][0]-x,ln.S[j][1]-y);if(d<bd){bd=d;bj=j}}
+  if(bd<L.tol){if(bj>i){prog[k]=bj;paint(k);sTick();warned=false;if(bj>=ln.ei)complete(k)}}
+  else{const dt=Math.hypot(ln.S[i][0]-x,ln.S[i][1]-y);
+    if(dt>L.tol*1.8&&!warned){warned=true;off++;upd();sOff();say('手指離開線了！<br>回到<b style="color:#2fbf4f">閃動的小圓點</b>接著滑。')}}
+}
+function complete(k){
+  const ln=P.lines[k];fin[k]=true;prog[k]=ln.S.length-1;paint(k);active=-1;sDone();const rg=document.getElementById('rg'+k);if(rg)rg.remove();
+  const ti=P.items.findIndex(it=>it.pair===k&&it.role===1),im=document.getElementById('im'+ti);
+  im.setAttribute('href',img(ln.pair,'r'));im.classList.remove('pop');void im.getBBox();im.classList.add('pop');
+  const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',ln.e.x);t.setAttribute('y',ln.e.y-LV[lv].R-4);t.setAttribute('text-anchor','middle');t.setAttribute('class','spark');t.textContent='✨';board.appendChild(t);setTimeout(()=>t.remove(),1100);
+  const c=PAIRS[ln.pair];say(`${c[0]} → ${c[1]}<br><span style="font-size:1.2em">${c[2]}</span>`);
+  const pr=document.getElementById('pr'+k);pr.classList.add('ok');pr.innerHTML=`<img src="${img(ln.pair,'c')}" alt="">→<img src="${img(ln.pair,'r')}" alt="">`;
+  upd();if(fin.every(Boolean)){const tok=P;setTimeout(()=>{if(P===tok)win()},1200)}
+}
+function hint(){if(!P)return;const k=fin.findIndex(f=>!f);if(k<0)return;hints++;const ln=P.lines[k],i=prog[k],S=ln.S.slice(i,Math.min(ln.S.length,i+40));
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d','M'+S.map(q=>q.join(' ')).join('L'));p.setAttribute('class','hintl');p.setAttribute('stroke-width',LV[lv].lw+3);board.appendChild(p);setTimeout(()=>p.remove(),2200);
+  say(i>ln.si?'從閃動的小圓點，沿著<b style="color:#d9a400">黃色</b>那段往前滑。':`從 <b>${PAIRS[ln.pair][0]}</b> 開始，沿著<b style="color:#d9a400">黃色</b>那段滑。`)}
+function win(){clearInterval(tick);done[cur+'-'+lv]=1;ls.set('tr-done',done);sWin();
+  document.getElementById('rlist').innerHTML=P.lines.map(ln=>`<div><img src="${img(ln.pair,'c')}" alt="">→<img src="${img(ln.pair,'r')}" alt=""></div>`).join('');
+  document.getElementById('res').innerHTML=`${LV[lv].name}・⏱ ${fmt(Date.now()-t0)}　離線 ${off} 次`+(hints?`　💡 ${hints} 次`:'');
+  document.getElementById('modal').classList.add('on');
+  const C=['#ff5a5a','#ffc83d','#4cc96b','#4aa8ff','#b56cff','#ff8a3d'];for(let i=0;i<70;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=C[i%6];c.style.animationDuration=(1.8+Math.random()*1.8)+'s';c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),4500)}}
+setSnd();drawLv();drawTabs();drawGrid();
+</script>
+</body>
+</html>
